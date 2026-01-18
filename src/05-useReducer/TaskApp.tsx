@@ -1,39 +1,43 @@
-import { useState } from "react";
+import { useEffect, useReducer, useState } from "react"
 
-import { Plus, Trash2, Check } from "lucide-react";
+import { Plus, Trash2, Check } from "lucide-react"
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-interface Todo {
-    id: number;
-    text: string;
-    completed: boolean;
-}
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { getInitialState, tasksReducer } from "@/reducers/tasksReducer"
 
 export const TasksApp = () => {
-    const [todos, setTodos] = useState<Todo[]>([]);
-    const [inputValue, setInputValue] = useState("");
+    const [state, dispatch] = useReducer(tasksReducer, getInitialState())
+    const { tasks, completed, total } = state
+    const [inputValue, setInputValue] = useState("")
 
     const addTodo = () => {
-        console.log("Agregar tarea", inputValue);
-    };
+        if (inputValue.length < 3) return
+        const coincidence = state.tasks.find((task) => task.text === inputValue)
+        if (coincidence) return
+        dispatch({ type: "ADD_TODO", payload: inputValue })
+
+        setInputValue("")
+    }
+
     const toggleTodo = (id: number) => {
-        console.log("Cambiar de true a false", id);
-    };
+        dispatch({ type: "TOGGLE_TODO", payload: id })
+    }
 
     const deleteTodo = (id: number) => {
-        console.log("Eliminar tarea", id);
-    };
+        dispatch({ type: "REMOVE_TODO", payload: id })
+    }
 
     const handleKeyPress = (e: React.KeyboardEvent) => {
-        console.log("Presiono enter");
-    };
+        if (e.key === "Enter") addTodo()
+        return
+    }
 
-    const completedCount = todos.filter((todo) => todo.completed).length;
-    const totalCount = todos.length;
+    useEffect(() => {
+        localStorage.setItem("tasks_state", JSON.stringify(state))
+    }, [state])
 
     return (
         <div className='min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4'>
@@ -67,7 +71,7 @@ export const TasksApp = () => {
                     </CardContent>
                 </Card>
 
-                {totalCount > 0 && (
+                {total > 0 && (
                     <Card className='mb-6 shadow-lg border-0 bg-white/80 backdrop-blur-sm'>
                         <CardHeader className='pb-3'>
                             <CardTitle className='text-lg font-semibold text-slate-700'>
@@ -77,22 +81,17 @@ export const TasksApp = () => {
                         <CardContent className='pt-0'>
                             <div className='flex items-center justify-between text-sm text-slate-600 mb-2'>
                                 <span>
-                                    {completedCount} de {totalCount} completadas
+                                    {completed} de {total} completadas
                                 </span>
                                 <span>
-                                    {Math.round(
-                                        (completedCount / totalCount) * 100
-                                    )}
-                                    %
+                                    {Math.round((completed / total) * 100)}%
                                 </span>
                             </div>
                             <div className='w-full bg-slate-200 rounded-full h-2'>
                                 <div
                                     className='bg-gradient-to-r from-green-400 to-green-500 h-2 rounded-full transition-all duration-300 ease-out'
                                     style={{
-                                        width: `${
-                                            (completedCount / totalCount) * 100
-                                        }%`,
+                                        width: `${(completed / total) * 100}%`,
                                     }}
                                 />
                             </div>
@@ -107,7 +106,7 @@ export const TasksApp = () => {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        {todos.length === 0 ? (
+                        {tasks.length === 0 ? (
                             <div className='text-center py-12'>
                                 <div className='w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center'>
                                     <Check className='w-8 h-8 text-slate-400' />
@@ -121,7 +120,7 @@ export const TasksApp = () => {
                             </div>
                         ) : (
                             <div className='space-y-2'>
-                                {todos.map((todo) => (
+                                {tasks.map((todo) => (
                                     <div
                                         key={todo.id}
                                         className={`flex items-center gap-3 p-3 rounded-lg border transition-all duration-200 ${
@@ -162,5 +161,5 @@ export const TasksApp = () => {
                 </Card>
             </div>
         </div>
-    );
-};
+    )
+}
